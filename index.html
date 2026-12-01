@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi cuaderno de ventas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a8a4a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi cuaderno">
+<style>
+/* VOICE: cálida, directa, palabras de mercado, nada técnico
+   IDEA: el cuaderno de ventas de la feria, con renglones
+   PICTURE: la hoja del día con el total grande y 4 botones gordos
+   COLOUR and TYPE: papel blanco, renglón azul, verde=entra, rojo=sale, ámbar=me deben, azul=ahorro; letra grande sin serifa
+   LAYOUT: una sola columna para celular, botones de 64px, nada escondido */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111418);--ink:light-dark(#1b1b1b,#f1f1f1);--line:light-dark(#d7e3f4,#26303d);--mute:light-dark(#5b6470,#a7b0bb);
+--in:#0a8a4a;--out:#d2312a;--debe:#c98a00;--aho:#1f5fd1;--card:light-dark(#f6f8fb,#1a1f26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:16px 16px 48px;background:repeating-linear-gradient(var(--bg) 0 38px,var(--line) 38px 40px)}
+h1{font-size:28px;line-height:1.1;margin:4px 0 2px}
+.fecha{color:var(--mute);margin:0 0 14px}
+.hoja{background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:14px 16px}
+.queda{font-size:clamp(40px,12vw,56px);font-weight:800;line-height:1;margin:4px 0 10px;white-space:nowrap}
+.fila{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:17px}
+.fila b{white-space:nowrap}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.btns button{min-height:72px;border:0;border-radius:14px;color:#fff;font:700 22px/1.1 inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--aho);outline-offset:2px}
+.b-in{background:var(--in)}.b-out{background:var(--out)}.b-debe{background:var(--debe)}.b-aho{background:var(--aho)}
+#form{display:none;background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px}
+#form.on{display:block}
+#form h2{margin:0 0 10px;font-size:24px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input{width:100%;font:inherit;font-size:24px;padding:12px;border:2px solid var(--mute);border-radius:10px;background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:1px solid var(--mute);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 14px;font:inherit;font-size:16px;min-height:40px}
+.acc{display:flex;gap:10px;margin-top:14px}
+.acc button{flex:1;min-height:56px;border-radius:12px;font:700 20px inherit;border:0;cursor:pointer}
+.ok{background:var(--ink);color:var(--bg)}.no{background:transparent;color:var(--ink);border:2px solid var(--mute)!important}
+h3{font-size:20px;margin:22px 0 6px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 0;border-bottom:2px solid var(--line)}
+li .t{flex:1}li .m{font-weight:700;white-space:nowrap}
+li button{border:0;background:none;color:var(--mute);font:inherit;font-size:15px;padding:8px;min-height:40px;cursor:pointer}
+li .pagar{color:var(--in);font-weight:700}
+.vacio{color:var(--mute);padding:8px 0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.comp{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.comp a,.comp button{flex:1 1 180px;text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center;border-radius:12px;font:700 18px inherit;text-decoration:none;border:0;cursor:pointer}
+.wa{background:#1e9e54;color:#fff}.cp{background:var(--card);color:var(--ink);border:2px solid var(--mute)!important}
+.nota{color:var(--mute);font-size:14px;margin-top:20px}
+#msg{min-height:24px;color:var(--in);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Mi cuaderno de ventas</h1>
+<p class="fecha" id="fecha"></p>
+
+<section class="hoja" aria-label="Resumen de hoy">
+  <div>Hoy me quedó</div>
+  <div class="queda" id="queda">Bs 0</div>
+  <div class="fila"><span>Vendí</span><b id="tIn" style="color:var(--in)">Bs 0</b></div>
+  <div class="fila"><span>Gasté</span><b id="tOut" style="color:var(--out)">Bs 0</b></div>
+  <div class="fila"><span>Me deben (todo)</span><b id="tDebe" style="color:var(--debe)">Bs 0</b></div>
+  <div class="fila"><span>Puse al ahorro (semana)</span><b id="tAho" style="color:var(--aho)">Bs 0</b></div>
+</section>
+
+<div class="btns">
+  <button class="b-in" data-k="in">Vendí</button>
+  <button class="b-out" data-k="out">Gasté</button>
+  <button class="b-debe" data-k="debe">Me deben</button>
+  <button class="b-aho" data-k="aho">Ahorro</button>
+</div>
+
+<form id="form" autocomplete="off">
+  <h2 id="fTit">Vendí</h2>
+  <label for="monto">¿Cuánto? (Bs)</label>
+  <input id="monto" inputmode="decimal" placeholder="0" required>
+  <label for="que" id="queLbl">¿Qué?</label>
+  <input id="que" placeholder="Escriba con sus palabras">
+  <div class="chips" id="chips"></div>
+  <div class="acc"><button type="button" class="no" id="cancel">Cancelar</button><button class="ok">Guardar</button></div>
+</form>
+<div id="msg" role="status"></div>
+
+<h3>Lo de hoy</h3>
+<ul id="hoy"></ul>
+
+<h3>Me deben</h3>
+<ul id="deben"></ul>
+
+<h3>Mi semana</h3>
+<div class="fila"><span>Vendí en 7 días</span><b id="sIn">Bs 0</b></div>
+<div class="fila"><span>Gasté en 7 días</span><b id="sOut">Bs 0</b></div>
+<div class="fila"><span>Me quedó en 7 días</span><b id="sQ">Bs 0</b></div>
+<div class="fila"><span>Días que anoté</span><b id="sD">0</b></div>
+<p>Esta es su constancia de ventas. La puede mandar a su grupo de ahorro o mostrarla para pedir un préstamo.</p>
+<div class="comp">
+  <a class="wa" id="wa" href="#" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+  <button class="cp" id="copiar">Copiar</button>
+</div>
+
+<p class="nota">Lo que anota se guarda solo en este celular. No se manda a ningún lado si usted no lo comparte. Funciona sin internet: para tenerla como app, en el menú del navegador toque "Agregar a pantalla de inicio" o "Instalar app".</p>
+</main>
+
+<script>
+{
+const K='cuaderno-v1';
+const NOM={in:'Vendí',out:'Gasté',debe:'Me deben',aho:'Ahorro'};
+const PREG={in:'¿Qué vendió?',out:'¿En qué gastó?',debe:'¿Quién le debe?',aho:'¿En qué grupo?'};
+const COL={in:'var(--in)',out:'var(--out)',debe:'var(--debe)',aho:'var(--aho)'};
+let datos=[];
+try{datos=JSON.parse(localStorage.getItem(K))||[]}catch(e){datos=[]}
+const guardar=()=>{try{localStorage.setItem(K,JSON.stringify(datos))}catch(e){}};
+const $=id=>document.getElementById(id);
+const bs=n=>'Bs '+(Math.round(n*100)/100).toLocaleString('es-BO');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dia=t=>new Date(t).toDateString();
+const hoyStr=()=>new Date().toDateString();
+const suma=(arr,k)=>arr.filter(d=>d.k===k).reduce((a,d)=>a+d.m,0);
+let tipo='in';
+
+$('fecha').textContent=new Date().toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long'});
+
+function pintar(){
+  const hoy=datos.filter(d=>dia(d.t)===hoyStr());
+  const semana=datos.filter(d=>Date.now()-d.t<7*864e5);
+  const vin=suma(hoy,'in'),vout=suma(hoy,'out');
+  $('queda').textContent=bs(vin-vout);
+  $('queda').style.color=vin-vout<0?'var(--out)':'var(--ink)';
+  $('tIn').textContent=bs(vin);$('tOut').textContent=bs(vout);
+  $('tDebe').textContent=bs(datos.filter(d=>d.k==='debe'&&!d.p).reduce((a,d)=>a+d.m,0));
+  $('tAho').textContent=bs(suma(semana,'aho'));
+  $('hoy').innerHTML=hoy.length?hoy.slice().reverse().map(d=>`<li><span class="dot" style="background:${COL[d.k]}"></span><span class="t">${NOM[d.k]}${d.q?' · '+esc(d.q):''}</span><span class="m">${bs(d.m)}</span><button data-del="${d.t}" aria-label="Borrar">Borrar</button></li>`).join(''):'<li class="vacio">Todavía no anotó nada hoy.</li>';
+  const deb=datos.filter(d=>d.k==='debe'&&!d.p);
+  $('deben').innerHTML=deb.length?deb.map(d=>`<li><span class="t">${esc(d.q||'Sin nombre')}</span><span class="m">${bs(d.m)}</span><button class="pagar" data-pay="${d.t}">Ya pagó</button></li>`).join(''):'<li class="vacio">Nadie le debe.</li>';
+  const sin=suma(semana,'in'),sout=suma(semana,'out');
+  $('sIn').textContent=bs(sin);$('sOut').textContent=bs(sout);$('sQ').textContent=bs(sin-sout);
+  $('sD').textContent=new Set(semana.map(d=>dia(d.t))).size;
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(texto());
+}
+
+function texto(){
+  const semana=datos.filter(d=>Date.now()-d.t<7*864e5);
+  const porDia={};
+  semana.forEach(d=>{const k=new Date(d.t).toLocaleDateString('es-BO',{weekday:'short',day:'numeric'});porDia[k]=porDia[k]||{in:0,out:0};if(d.k==='in'||d.k==='out')porDia[k][d.k]+=d.m});
+  let t='Mi cuaderno de ventas - últimos 7 días\n';
+  Object.entries(porDia).forEach(([k,v])=>t+=`${k}: vendí ${bs(v.in)}, gasté ${bs(v.out)}\n`);
+  t+=`Total vendido: ${bs(suma(semana,'in'))}\nTotal gastado: ${bs(suma(semana,'out'))}\nAhorro grupal: ${bs(suma(semana,'aho'))}`;
+  return t;
+}
+
+function chips(){
+  const usadas=[...new Set(datos.filter(d=>d.k===tipo&&d.q).map(d=>d.q).reverse())].slice(0,6);
+  $('chips').innerHTML=usadas.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+}
+
+function abrir(k){
+  tipo=k;$('fTit').textContent=NOM[k];$('fTit').style.color=COL[k];$('queLbl').textContent=PREG[k];
+  $('monto').value='';$('que').value='';chips();
+  $('form').classList.add('on');$('monto').focus();
+}
+const cerrar=()=>$('form').classList.remove('on');
+const aviso=s=>{$('msg').textContent=s;clearTimeout(aviso.t);aviso.t=setTimeout(()=>$('msg').textContent='',2500)};
+
+document.querySelector('.btns').addEventListener('click',e=>{const k=e.target.dataset.k;if(k)abrir(k)});
+$('cancel').addEventListener('click',cerrar);
+$('chips').addEventListener('click',e=>{if(e.target.dataset.q!==undefined)$('que').value=e.target.dataset.q});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const m=parseFloat($('monto').value.replace(',','.'));
+  if(!(m>0)){aviso('Escriba cuánto fue.');$('monto').focus();return}
+  datos.push({t:Date.now(),k:tipo,m,q:$('que').value.trim()});
+  guardar();cerrar();pintar();aviso('Anotado: '+NOM[tipo]+' '+bs(m));
+});
+document.addEventListener('click',e=>{
+  const del=e.target.dataset.del,pay=e.target.dataset.pay;
+  if(del){const i=datos.findIndex(d=>d.t==del);if(i>-1){const quitado=datos.splice(i,1)[0];guardar();pintar();aviso('Borrado. ');
+    const b=document.createElement('button');b.textContent='Deshacer';b.style.cssText='border:0;background:none;color:var(--aho);font:inherit;font-weight:700';b.onclick=()=>{datos.push(quitado);datos.sort((a,c)=>a.t-c.t);guardar();pintar();$('msg').textContent=''};$('msg').appendChild(b)}}
+  if(pay){const d=datos.find(d=>d.t==pay);if(d){d.p=true;datos.push({t:Date.now(),k:'in',m:d.m,q:'Pago de '+(d.q||'deuda')});guardar();pintar();aviso('Listo, se sumó a lo vendido de hoy.')}}
+});
+$('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(texto());aviso('Copiado.')}catch(e){aviso('No se pudo copiar.')}});
+
+pintar();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
